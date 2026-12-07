@@ -28,4 +28,15 @@ CREATE TABLE IF NOT EXISTS configuracoes (
   PRIMARY KEY (chave)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Curtidas identificadas da galeria.
+-- As contagens legadas em fotos.curtidas permanecem preservadas.
+CREATE TABLE IF NOT EXISTS curtidas_nomes (
+  foto_id  INT UNSIGNED NOT NULL,
+  nome     VARCHAR(60) NOT NULL,
+  criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (foto_id, nome),
+  INDEX idx_curtidas_nome (nome),
+  CONSTRAINT fk_curtidas_foto FOREIGN KEY (foto_id) REFERENCES fotos(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 select * from fotos;
