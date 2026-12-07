@@ -324,6 +324,12 @@ try {
                         <span>Curtir</span>
                         <span class="contador"></span>
                     </button>
+                    <?php if (!$encerrado): ?>
+                        <button type="button" id="viewerExcluir"
+                                class="fonte-dados flex h-11 items-center gap-2 rounded-full border border-carmim px-4 text-sm text-white">
+                            EXCLUIR
+                        </button>
+                    <?php endif; ?>
                     <a id="viewerBaixar" href="#" download
                        class="fonte-titulo gradiente-marca flex h-11 items-center gap-2 rounded-full px-4 text-sm text-white">
                         <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
@@ -339,6 +345,32 @@ try {
         </button>
     </div>
 </div>
+
+<?php if (!$encerrado): ?>
+    <div id="modalExclusao" class="fixed inset-0 z-[60] hidden" role="dialog" aria-modal="true" aria-labelledby="tituloExclusao">
+        <div class="absolute inset-0 bg-black/80" data-cancelar-exclusao></div>
+        <div class="relative flex h-full items-center justify-center p-4">
+            <form id="formExclusao" class="w-full max-w-sm rounded-3xl border border-borda bg-card p-5">
+                <h2 id="tituloExclusao" class="fonte-titulo mb-2 text-xl text-mostarda">Excluir publicação</h2>
+                <p class="fonte-dados mb-4 text-sm text-zinc-300">Esta ação é permanente. Informe a senha para confirmar.</p>
+                <label for="senhaExclusao" class="fonte-dados mb-1 block text-sm text-zinc-300">Senha de exclusão</label>
+                <input id="senhaExclusao" name="senha" type="password" required autocomplete="current-password"
+                       class="fonte-dados mb-3 w-full rounded-xl border border-borda bg-fundo px-4 py-3 text-base text-white">
+                <p id="erroExclusao" class="fonte-dados mb-3 hidden rounded-xl border border-carmim bg-carmim/10 px-3 py-2 text-sm text-zinc-100" role="alert"></p>
+                <div class="flex gap-2">
+                    <button type="button" data-cancelar-exclusao
+                            class="fonte-dados w-full rounded-full border border-borda px-4 py-3 text-sm text-white">
+                        CANCELAR
+                    </button>
+                    <button id="btnConfirmarExclusao" type="submit"
+                            class="fonte-titulo w-full rounded-full bg-carmim px-4 py-3 text-sm text-white disabled:opacity-60">
+                        EXCLUIR
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+<?php endif; ?>
 
 <!-- Aviso rápido -->
 <div id="toast" class="fonte-dados pointer-events-none fixed left-1/2 z-[60] hidden -translate-x-1/2 rounded-full border border-borda bg-card px-4 py-2 text-sm text-white shadow-lg"
@@ -491,6 +523,58 @@ try {
     $$('[data-fechar-viewer]').forEach((el) => el.addEventListener('click', fecharViewer));
     viewerCurtir.addEventListener('click', () => alternarCurtida(fotoAtual));
 
+    /* ---------- Exclusão de publicação (somente antes do prazo) ---------- */
+    const modalExclusao = $('#modalExclusao');
+    if (modalExclusao) {
+        const formExclusao = $('#formExclusao');
+        const senhaExclusao = $('#senhaExclusao');
+        const erroExclusao = $('#erroExclusao');
+        const btnConfirmarExclusao = $('#btnConfirmarExclusao');
+
+        function fecharExclusao() {
+            modalExclusao.classList.add('hidden');
+            senhaExclusao.value = '';
+            erroExclusao.classList.add('hidden');
+            btnConfirmarExclusao.disabled = false;
+        }
+
+        $('#viewerExcluir').addEventListener('click', () => {
+            if (!fotoAtual) return;
+            senhaExclusao.value = '';
+            erroExclusao.classList.add('hidden');
+            modalExclusao.classList.remove('hidden');
+            senhaExclusao.focus();
+        });
+        $$('[data-cancelar-exclusao]').forEach((el) => el.addEventListener('click', fecharExclusao));
+
+        formExclusao.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!fotoAtual || !senhaExclusao.value) return;
+
+            btnConfirmarExclusao.disabled = true;
+            erroExclusao.classList.add('hidden');
+            try {
+                const resposta = await fetch('excluir.php', {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json' },
+                    body: new URLSearchParams({
+                        id: String(fotoAtual),
+                        senha: senhaExclusao.value
+                    })
+                });
+                const dados = await resposta.json();
+                if (!resposta.ok || !dados.ok) throw new Error(dados.erro || 'Não foi possível excluir a publicação.');
+                location.reload();
+            } catch (erro) {
+                erroExclusao.textContent = erro.message || 'Falha ao excluir a publicação. Tente novamente.';
+                erroExclusao.classList.remove('hidden');
+                btnConfirmarExclusao.disabled = false;
+                senhaExclusao.value = '';
+                senhaExclusao.focus();
+            }
+        });
+    }
+
     const grade = $('#grade');
     if (grade) {
         grade.addEventListener('click', (e) => {
@@ -619,6 +703,10 @@ try {
     /* ---------- Tecla Esc ---------- */
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
+        if (modalExclusao && !modalExclusao.classList.contains('hidden')) {
+            modalExclusao.querySelector('[data-cancelar-exclusao]').click();
+            return;
+        }
         if (!viewer.classList.contains('hidden')) { fecharViewer(); return; }
         if (modalEnvio && !modalEnvio.classList.contains('hidden')) {
             if (!document.querySelector('#btnEnviar:disabled')) {

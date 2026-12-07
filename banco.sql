@@ -22,4 +22,10 @@ CREATE TABLE IF NOT EXISTS fotos (
   INDEX idx_fotos_criado (criado_em)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS configuracoes (
+  chave  VARCHAR(64)  NOT NULL,
+  valor  VARCHAR(255) NOT NULL,
+  PRIMARY KEY (chave)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 select * from fotos;
