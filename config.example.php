@@ -12,7 +12,7 @@ const DB_USER = 'root';
 const DB_PASS = '';
 
 const DEBUG = false;
-const ENCERRAMENTO_ENVIOS = '2026-12-17 00:00:00';
+const ENCERRAMENTO_ENVIOS = '2026-12-16 23:59:00';
 
 const UPLOAD_DIR     = __DIR__ . '/uploads';
 const UPLOAD_URL     = 'uploads';
